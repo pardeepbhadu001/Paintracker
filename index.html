@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F766E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Feet Pain Tracker</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & RESET (100% OFFLINE, ZERO EXTERNAL DEPENDENCIES)
+       ========================================================================== */
+    :root {
+      --bg: #F1F5F9;
+      --surface: #FFFFFF;
+      --surface-muted: #F8FAFC;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+
+      --brand: #0F766E;
+      --brand-dark: #115E59;
+      --brand-soft: #CCFBF1;
+
+      /* Pain Scale Colors (0 to 10) */
+      --none-bg: #CCFBF1;
+      --none-fg: #0F766E;
+      --none-solid: #0D9488;
+
+      --mild-bg: #DCFCE7;
+      --mild-fg: #15803D;
+      --mild-solid: #16A34A;
+
+      --mod-bg: #FEF3C7;
+      --mod-fg: #B45309;
+      --mod-solid: #D97706;
+
+      --sev-bg: #FFEDD5;
+      --sev-fg: #C2410C;
+      --sev-solid: #EA580C;
+
+      --int-bg: #FEE2E2;
+      --int-fg: #B91C1C;
+      --int-solid: #DC2626;
+
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --nav-height: 68px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       APP SHELL & HEADER
+       ========================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+      color: #FFFFFF;
+      padding: 14px 16px;
+      box-shadow: 0 2px 12px rgba(15, 118, 110, 0.22);
+    }
+
+    .header-row {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-title-wrap h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header-subtitle {
+      font-size: 12px;
+      opacity: 0.88;
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ADE80;
+    }
+
+    .main-container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 14px calc(var(--nav-height) + 24px);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* ==========================================================================
+       CARDS & COMMON CONTROLS
+       ========================================================================== */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-subtitle {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
+      font-family: inherit;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-dark);
+    }
+
+    .btn-secondary {
+      background: var(--surface-muted);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: var(--int-bg);
+      color: var(--int-fg);
+      border: 1px solid #FECACA;
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
+       DATE BAR
+       ========================================================================== */
+    .date-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .date-nav-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .date-center {
+      flex: 1;
+      text-align: center;
+      position: relative;
+    }
+
+    .date-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .date-picker-hidden {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       0-10 PAIN GRID & TAGS
+       ========================================================================== */
+    .pain-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pain-btn {
+      height: 48px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+      font-family: inherit;
+    }
+
+    .pain-btn:active {
+      transform: scale(0.95);
+    }
+
+    .pain-btn.btn-zero {
+      grid-column: 1 / -1;
+      height: 44px;
+      font-size: 15px;
+    }
+
+    .pain-btn.lvl-none { background: var(--none-bg); color: var(--none-fg); }
+    .pain-btn.lvl-mild { background: var(--mild-bg); color: var(--mild-fg); }
+    .pain-btn.lvl-mod  { background: var(--mod-bg);  color: var(--mod-fg); }
+    .pain-btn.lvl-sev  { background: var(--sev-bg);  color: var(--sev-fg); }
+    .pain-btn.lvl-int  { background: var(--int-bg);  color: var(--int-fg); }
+
+    .pain-btn.selected.lvl-none { background: var(--none-solid); color: #FFF; border-color: #115E59; box-shadow: 0 4px 10px rgba(13, 148, 136, 0.35); }
+    .pain-btn.selected.lvl-mild { background: var(--mild-solid); color: #FFF; border-color: #14532D; box-shadow: 0 4px 10px rgba(22, 163, 74, 0.35); }
+    .pain-btn.selected.lvl-mod  { background: var(--mod-solid);  color: #FFF; border-color: #78350F; box-shadow: 0 4px 10px rgba(217, 119, 6, 0.35); }
+    .pain-btn.selected.lvl-sev  { background: var(--sev-solid);  color: #FFF; border-color: #7C2D12; box-shadow: 0 4px 10px rgba(234, 88, 12, 0.35); }
+    .pain-btn.selected.lvl-int  { background: var(--int-solid);  color: #FFF; border-color: #7F1D1D; box-shadow: 0 4px 10px rgba(220, 38, 38, 0.35); }
+
+    .scale-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .tag-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .tag-chip.active {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+      color: var(--brand-dark);
+    }
+
+    .note-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface-muted);
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .note-input:focus {
+      border-color: var(--brand);
+      background: #FFFFFF;
+    }
+
+    /* ==========================================================================
+       HOURLY SLOTS LIST (6 AM - 10 PM)
+       ========================================================================== */
+    .slot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slot-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .slot-item.active-slot {
+      border-color: var(--brand);
+      background: #F0FDFA;
+    }
+
+    .slot-time {
+      min-width: 74px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .slot-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .slot-note {
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slot-tags {
+      font-size: 11px;
+      color: var(--brand);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slot-placeholder {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .pain-badge {
+      min-width: 38px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pain-badge.empty {
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px dashed var(--border);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .pain-badge.lvl-none { background: var(--none-solid); color: #FFF; }
+    .pain-badge.lvl-mild { background: var(--mild-solid); color: #FFF; }
+    .pain-badge.lvl-mod  { background: var(--mod-solid);  color: #FFF; }
+    .pain-badge.lvl-sev  { background: var(--sev-solid);  color: #FFF; }
+    .pain-badge.lvl-int  { background: var(--int-solid);  color: #FFF; }
+
+    /* ==========================================================================
+       STATS & GRAPHS
+       ========================================================================== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    .chart-wrap {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .chart-inspect {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .seg-control {
+      display: inline-flex;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .seg-btn.active {
+      background: var(--brand);
+      color: #FFFFFF;
+    }
+
+    /* ==========================================================================
+       HISTORY & ALERTS
+       ========================================================================== */
+    .history-day-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: var(--surface-muted);
+    }
+
+    .history-day-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .history-day-date {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .history-day-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .history-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .mini-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      color: #FFFFFF;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toggle-row:last-child {
+      border-bottom: none;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #CBD5E1;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    input:checked + .slider {
+      background-color: var(--brand);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    /* ==========================================================================
+       BOTTOM NAVIGATION
+       ========================================================================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-height);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+
+    .nav-btn {
+      flex: 1;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .nav-btn.active {
+      color: var(--brand);
+    }
+
+    .nav-btn svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ==========================================================================
+       FORCE-ENTRY MODAL & TOAST
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.28);
+      text-align: center;
+    }
+
+    .modal-badge {
+      display: inline-block;
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .modal-sub {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(var(--nav-height) + 14px);
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-row">
+      <div class="header-title-wrap">
+        <h1>Feet Pain Tracker</h1>
+        <div class="header-subtitle">Hourly Log • 6:00 AM – 10:00 PM</div>
+      </div>
+      <div class="status-pill" id="header-progress">
+        <span class="status-dot"></span>
+        <span id="header-progress-text">0/17 today</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- ======================================================================
+         TAB 1: LOG
+         ====================================================================== -->
+    <section class="tab-panel active" id="tab-log">
+      <!-- Date Bar -->
+      <div class="date-bar">
+        <button class="date-nav-btn" id="btn-prev-day" aria-label="Previous day">&#8249;</button>
+        <div class="date-center">
+          <div class="date-label" id="log-date-label">Today</div>
+          <input type="date" id="log-date-picker" class="date-picker-hidden" aria-label="Choose date" />
+        </div>
+        <button class="date-nav-btn" id="btn-next-day" aria-label="Next day">&#8250;</button>
+      </div>
+
+      <!-- Quick-Log Card -->
+      <div class="card" id="quick-log-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="quick-log-title">Log 6:00 AM</h2>
+            <p class="card-subtitle" id="quick-log-sub">Tap your feet pain level (0 = No Pain, 10 = Intense)</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="btn-jump-today" style="display:none;">Today</button>
+        </div>
+
+        <!-- 0-10 Color-Coded Grid -->
+        <div class="pain-grid" id="quick-pain-grid"></div>
+
+        <div class="scale-legend">
+          <span><span class="legend-dot" style="background:var(--none-solid)"></span>0 None</span>
+          <span><span class="legend-dot" style="background:var(--mild-solid)"></span>1–3 Mild</span>
+          <span><span class="legend-dot" style="background:var(--mod-solid)"></span>4–6 Mod</span>
+          <span><span class="legend-dot" style="background:var(--sev-solid)"></span>7–8 Sev</span>
+          <span><span class="legend-dot" style="background:var(--int-solid)"></span>9–10 Int</span>
+        </div>
+
+        <!-- Context Tags -->
+        <div class="tag-list" id="quick-tag-list"></div>
+
+        <!-- Optional Note -->
+        <input type="text" id="quick-note-input" class="note-input" placeholder="Optional note (e.g., heel ache, after walking)..." maxlength="120" />
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btn-save-entry" style="flex:1;">Save Entry</button>
+          <button class="btn btn-danger" id="btn-delete-entry" style="display:none;">Clear</button>
+        </div>
+      </div>
+
+      <!-- 17-Slot Daily List (6 AM - 10 PM) -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Daily Hourly Slots (6 AM – 10 PM)</h2>
+            <p class="card-subtitle">Tap any hour to log or edit</p>
+          </div>
+        </div>
+        <div class="slot-list" id="hourly-slot-list"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 2: GRAPHS
+         ====================================================================== -->
+    <section class="tab-panel" id="tab-graphs">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Hourly Pain Chart</h2>
+            <p class="card-subtitle">6:00 AM – 10:00 PM (0–10 scale)</p>
+          </div>
+          <input type="date" id="graph-date-picker" class="note-input" style="width:auto; margin:0; padding:6px 10px; font-size:13px;" />
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="stat-avg">—</div>
+            <div class="stat-lbl">Daily Avg</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stat-peak">—</div>
+            <div class="stat-lbl">Peak Pain</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stat-logged">0/17</div>
+            <div class="stat-lbl">Logged</div>
+          </div>
+        </div>
+
+        <div class="chart-wrap" id="hourly-chart-container"></div>
+        <div class="chart-inspect" id="hourly-chart-inspect">
+          <span>Tap any point on the chart to inspect that hour.</span>
+        </div>
+      </div>
+
+      <!-- 7-Day / 30-Day Trend Chart -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Multi-Day Trend</h2>
+            <p class="card-subtitle">Daily average (teal) &amp; peak (orange)</p>
+          </div>
+          <div class="seg-control">
+            <button class="seg-btn active" data-days="7" id="btn-trend-7">7D</button>
+            <button class="seg-btn" data-days="30" id="btn-trend-30">30D</button>
+          </div>
+        </div>
+        <div class="chart-wrap" id="trend-chart-container"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 3: HISTORY & BACKUP
+         ====================================================================== -->
+    <section class="tab-panel" id="tab-history">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Export &amp; Backup</h2>
+            <p class="card-subtitle">Your data is permanently saved on this device</p>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary btn-sm" id="btn-export-csv">Export CSV</button>
+          <button class="btn btn-secondary btn-sm" id="btn-backup-json">Backup JSON</button>
+          <button class="btn btn-secondary btn-sm" id="btn-restore-json">Restore JSON</button>
+          <input type="file" id="restore-file-input" accept=".json,application/json" style="display:none;" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Saved Days</h2>
+            <p class="card-subtitle" id="history-summary">All recorded days</p>
+          </div>
+        </div>
+        <div id="history-list"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 4: ALERTS
+         ====================================================================== -->
+    <section class="tab-panel" id="tab-alerts">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Hourly Reminders</h2>
+            <p class="card-subtitle">Checks every 30s between 6:00 AM and 10:00 PM</p>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div style="font-weight:700;">Force-Entry Pop-Up</div>
+            <div style="font-size:12px; color:var(--text-muted);">Opens one-tap check-in if current hour is unlogged</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-reminders" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div style="font-weight:700;">Sound &amp; Vibration</div>
+            <div style="font-size:12px; color:var(--text-muted);">Play gentle chime and vibrate on alert</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-sound" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div style="font-weight:700;">Browser Notifications</div>
+            <div style="font-size:12px; color:var(--text-muted);" id="notif-status-text">Checking permission...</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="btn-enable-notif">Enable</button>
+        </div>
+
+        <div style="margin-top: 14px;">
+          <button class="btn btn-primary btn-block" id="btn-test-alert">Test Hourly Alert</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:6px;">Tips for Android APK</h2>
+        <p class="card-subtitle" style="margin:0; line-height:1.55;">
+          • Set <strong>Battery</strong> to <strong>Unrestricted</strong> in Android App Settings so hourly checks stay active.<br />
+          • Always export a <strong>Backup JSON</strong> in the History tab before uninstalling or switching phones.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-btn active" data-tab="log">
+      <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span>Log</span>
+    </button>
+    <button class="nav-btn" data-tab="graphs">
+      <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      <span>Graphs</span>
+    </button>
+    <button class="nav-btn" data-tab="history">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      <span>History</span>
+    </button>
+    <button class="nav-btn" data-tab="alerts">
+      <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span>Alerts</span>
+    </button>
+  </nav>
+
+  <!-- FORCE-ENTRY HOURLY CHECK-IN MODAL -->
+  <div class="modal-backdrop" id="force-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-badge">Hourly Feet Pain Check-In</div>
+      <h2 class="modal-title" id="modal-title">Hourly Check-In</h2>
+      <p class="modal-sub" id="modal-sub">Tap a number (0–10) to save instantly.</p>
+      <div class="pain-grid" id="modal-pain-grid"></div>
+      <div class="scale-legend" style="margin-bottom: 16px;">
+        <span>0 No Pain</span>
+        <span>1–3 Mild</span>
+        <span>4–6 Mod</span>
+        <span>7–10 Severe</span>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="btn-snooze-modal">Snooze 10 min</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         CONSTANTS & STATE
+         ======================================================================== */
+      const STORAGE_KEY = 'feet_pain_tracker_data_v1';
+      const SETTINGS_KEY = 'feet_pain_tracker_settings_v1';
+      const START_HOUR = 6;   // 6:00 AM
+      const END_HOUR = 22;    // 10:00 PM
+      const HOURS = [];
+      for (let h = START_HOUR; h <= END_HOUR; h++) HOURS.push(h); // 17 slots: 6..22
+
+      const CONTEXT_TAGS = [
+        'Standing',
+        'Walking',
+        'Resting',
+        'Morning Stiffness',
+        'After Exercise',
+        'Medication'
+      ];
+
+      let painData = loadPainData();
+      let settings = loadSettings();
+
+      let selectedDate = getTodayStr();
+      let selectedHour = getDefaultHour();
+      let draftLevel = null;
+      let draftTags = [];
+      let draftNote = '';
+
+      let graphDate = getTodayStr();
+      let trendDays = 7;
+
+      let snoozeUntil = 0;
+      let modalTargetDate = null;
+      let modalTargetHour = null;
+      let toastTimer = null;
+
+      /* ========================================================================
+         STORAGE HELPERS (PERMANENT LOCALSTORAGE)
+         ======================================================================== */
+      function loadPainData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function savePainData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(painData));
+        } catch (err) {
+          showToast('Storage full — export a JSON backup');
+        }
+      }
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(SETTINGS_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return {
+            remindersEnabled: parsed.remindersEnabled !== undefined ? Boolean(parsed.remindersEnabled) : true,
+            soundEnabled: parsed.soundEnabled !== undefined ? Boolean(parsed.soundEnabled) : true
+          };
+        } catch (err) {
+          return { remindersEnabled: true, soundEnabled: true };
+        }
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        } catch (err) {}
+      }
+
+      function isValidLevel(val) {
+        return val !== null && val !== undefined && typeof val === 'number' && !isNaN(val);
+      }
+
+      function upsertEntry(dateStr, hour, level, tags, note) {
+        if (!painData[dateStr]) painData[dateStr] = {};
+        painData[dateStr][String(hour)] = {
+          level: Number(level),
+          tags: Array.isArray(tags) ? tags.slice() : [],
+          note: (note || '').trim(),
+          updatedAt: new Date().toISOString()
+        };
+        savePainData();
+      }
+
+      function deleteEntry(dateStr, hour) {
+        if (painData[dateStr] && painData[dateStr][String(hour)]) {
+          delete painData[dateStr][String(hour)];
+          if (Object.keys(painData[dateStr]).length === 0) {
+            delete painData[dateStr];
+          }
+          savePainData();
+        }
+      }
+
+      /* ========================================================================
+         DATE, TIME & PAIN SCALE HELPERS
+         ======================================================================== */
+      function getTodayStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function shiftDateStr(dateStr, deltaDays) {
+        const parts = dateStr.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function formatDisplayDate(dateStr) {
+        const today = getTodayStr();
+        if (dateStr === today) return 'Today';
+        if (dateStr === shiftDateStr(today, -1)) return 'Yesterday';
+        const parts = dateStr.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      function formatShortDate(dateStr) {
+        const parts = dateStr.split('-').map(Number);
+        return `${parts[1]}/${parts[2]}`;
+      }
+
+      function formatHour(h) {
+        if (h === 0) return '12:00 AM';
+        if (h < 12) return `${h}:00 AM`;
+        if (h === 12) return '12:00 PM';
+        return `${h - 12}:00 PM`;
+      }
+
+      function formatHourCompact(h) {
+        if (h < 12) return `${h}a`;
+        if (h === 12) return '12p';
+        return `${h - 12}p`;
+      }
+
+      function getDefaultHour() {
+        const nowH = new Date().getHours();
+        if (nowH < START_HOUR) return START_HOUR;
+        if (nowH > END_HOUR) return END_HOUR;
+        return nowH;
+      }
+
+      function getPainClass(level) {
+        if (level === 0) return 'lvl-none';
+        if (level <= 3) return 'lvl-mild';
+        if (level <= 6) return 'lvl-mod';
+        if (level <= 8) return 'lvl-sev';
+        return 'lvl-int';
+      }
+
+      function getPainColor(level) {
+        if (level === 0) return '#0D9488';
+        if (level <= 3) return '#16A34A';
+        if (level <= 6) return '#D97706';
+        if (level <= 8) return '#EA580C';
+        return '#DC2626';
+      }
+
+      function getPainWord(level) {
+        if (level === 0) return 'No Pain';
+        if (level <= 3) return 'Mild';
+        if (level <= 6) return 'Moderate';
+        if (level <= 8) return 'Severe';
+        return 'Intense';
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      /* ========================================================================
+         DRAFT LOADING
+         ======================================================================== */
+      function loadDraftForSelectedSlot() {
+        const entry = (painData[selectedDate] && painData[selectedDate][String(selectedHour)]) || null;
+        if (entry && isValidLevel(entry.level)) {
+          draftLevel = entry.level;
+          draftTags = Array.isArray(entry.tags) ? entry.tags.slice() : [];
+          draftNote = entry.note || '';
+        } else {
+          draftLevel = null;
+          draftTags = [];
+          draftNote = '';
+        }
+      }
+
+      /* ========================================================================
+         RENDER: HEADER PROGRESS
+         ======================================================================== */
+      function renderHeaderProgress() {
+        const todayObj = painData[getTodayStr()] || {};
+        let count = 0;
+        HOURS.forEach((h) => {
+          const entry = todayObj[String(h)];
+          if (entry && isValidLevel(entry.level)) count++;
+        });
+        document.getElementById('header-progress-text').textContent = `${count}/${HOURS.length} today`;
+      }
+
+      /* ========================================================================
+         RENDER: LOG TAB
+         ======================================================================== */
+      function renderLogTab() {
+        renderHeaderProgress();
+
+        document.getElementById('log-date-label').textContent = formatDisplayDate(selectedDate);
+        document.getElementById('log-date-picker').value = selectedDate;
+        document.getElementById('btn-jump-today').style.display = selectedDate === getTodayStr() ? 'none' : 'inline-flex';
+
+        document.getElementById('quick-log-title').textContent = `Log ${formatHour(selectedHour)}`;
+        const existing = (painData[selectedDate] && painData[selectedDate][String(selectedHour)]) || null;
+        const hasExisting = existing && isValidLevel(existing.level);
+        document.getElementById('quick-log-sub').textContent = hasExisting
+          ? `Currently logged: ${existing.level}/10 (${getPainWord(existing.level)})`
+          : 'Tap your feet pain level (0 = No Pain, 10 = Intense)';
+
+        document.getElementById('btn-delete-entry').style.display = hasExisting ? 'inline-flex' : 'none';
+
+        // 0-10 Pain Grid
+        const grid = document.getElementById('quick-pain-grid');
+        grid.innerHTML = '';
+        for (let lvl = 0; lvl <= 10; lvl++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `pain-btn ${getPainClass(lvl)}${lvl === 0 ? ' btn-zero' : ''}${draftLevel === lvl ? ' selected' : ''}`;
+          btn.textContent = lvl === 0 ? '0 — No Pain' : String(lvl);
+          btn.setAttribute('aria-label', lvl === 0 ? 'Pain level 0, No Pain' : `Pain level ${lvl}`);
+          btn.addEventListener('click', () => {
+            draftLevel = lvl;
+            renderQuickGridSelection();
+          });
+          grid.appendChild(btn);
+        }
+
+        // Context Tags
+        const tagList = document.getElementById('quick-tag-list');
+        tagList.innerHTML = '';
+        CONTEXT_TAGS.forEach((tag) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `tag-chip${draftTags.includes(tag) ? ' active' : ''}`;
+          chip.textContent = tag;
+          chip.addEventListener('click', () => {
+            if (draftTags.includes(tag)) {
+              draftTags = draftTags.filter((t) => t !== tag);
+            } else {
+              draftTags.push(tag);
+            }
+            chip.classList.toggle('active');
+          });
+          tagList.appendChild(chip);
+        });
+
+        // Note
+        document.getElementById('quick-note-input').value = draftNote;
+
+        // 17-Slot Daily List (6 AM - 10 PM)
+        const listEl = document.getElementById('hourly-slot-list');
+        listEl.innerHTML = '';
+        const dayObj = painData[selectedDate] || {};
+
+        HOURS.forEach((h) => {
+          const entry = dayObj[String(h)] || null;
+          const logged = entry && isValidLevel(entry.level);
+
+          const row = document.createElement('div');
+          row.className = `slot-item${h === selectedHour ? ' active-slot' : ''}`;
+
+          const timeCol = document.createElement('div');
+          timeCol.className = 'slot-time';
+          timeCol.textContent = formatHour(h);
+
+          const infoCol = document.createElement('div');
+          infoCol.className = 'slot-info';
+
+          if (logged) {
+            const noteDiv = document.createElement('div');
+            noteDiv.className = 'slot-note';
+            noteDiv.textContent = entry.note ? entry.note : (entry.level === 0 ? 'No pain' : `${getPainWord(entry.level)} pain`);
+            infoCol.appendChild(noteDiv);
+
+            if (entry.tags && entry.tags.length > 0) {
+              const tagsDiv = document.createElement('div');
+              tagsDiv.className = 'slot-tags';
+              tagsDiv.textContent = entry.tags.join(' • ');
+              infoCol.appendChild(tagsDiv);
+            }
+          } else {
+            const ph = document.createElement('div');
+            ph.className = 'slot-placeholder';
+            ph.textContent = 'Tap to log';
+            infoCol.appendChild(ph);
+          }
+
+          const badge = document.createElement('div');
+          badge.className = logged ? `pain-badge ${getPainClass(entry.level)}` : 'pain-badge empty';
+          badge.textContent = logged ? `${entry.level}/10` : '—';
+
+          row.appendChild(timeCol);
+          row.appendChild(infoCol);
+          row.appendChild(badge);
+
+          row.addEventListener('click', () => {
+            selectedHour = h;
+            loadDraftForSelectedSlot();
+            renderLogTab();
+            document.getElementById('quick-log-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          });
+
+          listEl.appendChild(row);
+        });
+      }
+
+      function renderQuickGridSelection() {
+        const buttons = document.querySelectorAll('#quick-pain-grid .pain-btn');
+        buttons.forEach((btn, idx) => {
+          btn.classList.toggle('selected', draftLevel === idx);
+        });
+      }
+
+      /* ========================================================================
+         RENDER: GRAPHS TAB (100% OFFLINE CUSTOM SVG CHARTS)
+         ======================================================================== */
+      function renderGraphTab() {
+        document.getElementById('graph-date-picker').value = graphDate;
+        const dayObj = painData[graphDate] || {};
+
+        const validLevels = [];
+        HOURS.forEach((h) => {
+          const entry = dayObj[String(h)];
+          if (entry && isValidLevel(entry.level)) validLevels.push(entry.level);
+        });
+
+        document.getElementById('stat-logged').textContent = `${validLevels.length}/${HOURS.length}`;
+        if (validLevels.length > 0) {
+          const avg = validLevels.reduce((a, b) => a + b, 0) / validLevels.length;
+          const peak = Math.max.apply(null, validLevels);
+          document.getElementById('stat-avg').textContent = avg.toFixed(1);
+          document.getElementById('stat-peak').textContent = `${peak}/10`;
+        } else {
+          document.getElementById('stat-avg').textContent = '—';
+          document.getElementById('stat-peak').textContent = '—';
+        }
+
+        renderHourlySvgChart(dayObj);
+        renderTrendSvgChart();
+      }
+
+      function renderHourlySvgChart(dayObj) {
+        const container = document.getElementById('hourly-chart-container');
+        const inspectEl = document.getElementById('hourly-chart-inspect');
+        inspectEl.innerHTML = '<span>Tap any point on the chart to inspect that hour.</span>';
+
+        const W = 560;
+        const H = 220;
+        const padL = 32;
+        const padR = 16;
+        const padT = 16;
+        const padB = 34;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const xForIdx = (i) => padL + (i / (HOURS.length - 1)) * plotW;
+        const yForVal = (v) => padT + plotH - (v / 10) * plotH;
+
+        let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hourly pain chart from 6 AM to 10 PM">`;
+
+        // Horizontal grid lines (0, 2, 4, 6, 8, 10)
+        [0, 2, 4, 6, 8, 10].forEach((val) => {
+          const y = yForVal(val);
+          svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1" />`;
+          svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748B">${val}</text>`;
+        });
+
+        // X-axis labels every 2 hours (6a, 8a, 10a, 12p, 2p, 4p, 6p, 8p, 10p) for clean mobile readability
+        HOURS.forEach((h, i) => {
+          if (i % 2 === 0) {
+            const x = xForIdx(i);
+            svg += `<text x="${x}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#64748B">${formatHourCompact(h)}</text>`;
+          }
+        });
+
+        // Collect logged points
+        const pts = [];
+        HOURS.forEach((h, i) => {
+          const entry = dayObj[String(h)];
+          if (entry && isValidLevel(entry.level)) {
+            pts.push({ h, entry, x: xForIdx(i), y: yForVal(entry.level) });
+          }
+        });
+
+        if (pts.length === 0) {
+          svg += `<text x="${W / 2}" y="${H / 2 - 4}" text-anchor="middle" font-size="13" fill="#94A3B8">No entries logged for ${formatDisplayDate(graphDate)}</text>`;
+        } else {
+          // Area fill under line
+          if (pts.length > 1) {
+            const linePath = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+            const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${yForVal(0).toFixed(1)} L ${pts[0].x.toFixed(1)} ${yForVal(0).toFixed(1)} Z`;
+            svg += `<path d="${areaPath}" fill="rgba(15, 118, 110, 0.12)" />`;
+            svg += `<path d="${linePath}" fill="none" stroke="#0F766E" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />`;
+          }
+
+          // Interactive points
+          pts.forEach((p, idx) => {
+            const color = getPainColor(p.entry.level);
+            svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6" fill="${color}" stroke="#FFFFFF" stroke-width="2" data-pt-idx="${idx}" style="cursor:pointer;" />`;
+          });
+        }
+
+        svg += `</svg>`;
+        container.innerHTML = svg;
+
+        // Bind tap/click inspection
+        container.querySelectorAll('circle[data-pt-idx]').forEach((circle) => {
+          circle.addEventListener('click', () => {
+            const p = pts[Number(circle.getAttribute('data-pt-idx'))];
+            const tagsStr = p.entry.tags && p.entry.tags.length ? ` • ${p.entry.tags.join(', ')}` : '';
+            const noteStr = p.entry.note ? ` — "${p.entry.note}"` : '';
+            inspectEl.innerHTML = `<strong>${formatHour(p.h)}: ${p.entry.level}/10 (${getPainWord(p.entry.level)})</strong><span>${tagsStr}${noteStr}</span>`;
+          });
+        });
+      }
+
+      function renderTrendSvgChart() {
+        const container = document.getElementById('trend-chart-container');
+        const today = getTodayStr();
+        const days = [];
+
+        for (let i = trendDays - 1; i >= 0; i--) {
+          const ds = shiftDateStr(today, -i);
+          const dayObj = painData[ds] || {};
+          const vals = [];
+          HOURS.forEach((h) => {
+            const entry = dayObj[String(h)];
+            if (entry && isValidLevel(entry.level)) vals.push(entry.level);
+          });
+          days.push({
+            dateStr: ds,
+            avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null,
+            peak: vals.length ? Math.max.apply(null, vals) : null
+          });
+        }
+
+        const W = 560;
+        const H = 200;
+        const padL = 32;
+        const padR = 16;
+        const padT = 16;
+        const padB = 30;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const xForIdx = (i) => padL + (days.length > 1 ? (i / (days.length - 1)) * plotW : plotW / 2);
+        const yForVal = (v) => padT + plotH - (v / 10) * plotH;
+
+        let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${trendDays}-day pain trend chart">`;
+
+        [0, 2, 4, 6, 8, 10].forEach((val) => {
+          const y = yForVal(val);
+          svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1" />`;
+          svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748B">${val}</text>`;
+        });
+
+        const labelStep = trendDays === 7 ? 1 : 5;
+        days.forEach((d, i) => {
+          if (i % labelStep === 0 || i === days.length - 1) {
+            svg += `<text x="${xForIdx(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#64748B">${formatShortDate(d.dateStr)}</text>`;
+          }
+        });
+
+        const avgPts = [];
+        const peakPts = [];
+        days.forEach((d, i) => {
+          if (d.avg !== null) avgPts.push({ x: xForIdx(i), y: yForVal(d.avg) });
+          if (d.peak !== null) peakPts.push({ x: xForIdx(i), y: yForVal(d.peak) });
+        });
+
+        if (avgPts.length === 0) {
+          svg += `<text x="${W / 2}" y="${H / 2 - 4}" text-anchor="middle" font-size="13" fill="#94A3B8">Log entries to see your ${trendDays}-day trend</text>`;
+        } else {
+          if (peakPts.length > 1) {
+            const pPath = peakPts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+            svg += `<path d="${pPath}" fill="none" stroke="#EA580C" stroke-width="2" stroke-dasharray="5 4" />`;
+          }
+          if (avgPts.length > 1) {
+            const aPath = avgPts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+            svg += `<path d="${aPath}" fill="none" stroke="#0F766E" stroke-width="2.5" stroke-linejoin="round" />`;
+          }
+          peakPts.forEach((p) => {
+            svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#EA580C" />`;
+          });
+          avgPts.forEach((p) => {
+            svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#0F766E" stroke="#FFFFFF" stroke-width="1.5" />`;
+          });
+        }
+
+        svg += `</svg>`;
+        container.innerHTML = svg;
+      }
+
+      /* ========================================================================
+         RENDER: HISTORY TAB
+         ======================================================================== */
+      function renderHistoryTab() {
+        const listEl = document.getElementById('history-list');
+        const dates = Object.keys(painData).sort().reverse();
+        document.getElementById('history-summary').textContent = dates.length
+          ? `${dates.length} day${dates.length === 1 ? '' : 's'} recorded`
+          : 'No saved records yet';
+
+        if (dates.length === 0) {
+          listEl.innerHTML = `<p style="color:var(--text-muted); font-size:13px; margin:0;">Your saved entries will appear here automatically.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = '';
+        dates.forEach((ds) => {
+          const dayObj = painData[ds] || {};
+          const entries = HOURS
+            .filter((h) => dayObj[String(h)] && isValidLevel(dayObj[String(h)].level))
+            .map((h) => ({ h, entry: dayObj[String(h)] }));
+
+          if (entries.length === 0) return;
+
+          const avg = entries.reduce((sum, item) => sum + item.entry.level, 0) / entries.length;
+          const peak = Math.max.apply(null, entries.map((item) => item.entry.level));
+
+          const card = document.createElement('div');
+          card.className = 'history-day-card';
+
+          const top = document.createElement('div');
+          top.className = 'history-day-top';
+          top.innerHTML = `
+            <div class="history-day-date">${formatDisplayDate(ds)} (${ds})</div>
+            <div class="history-day-meta">Avg ${avg.toFixed(1)} • Peak ${peak}/10 • ${entries.length}/${HOURS.length}</div>
+          `;
+
+          const pills = document.createElement('div');
+          pills.className = 'history-pills';
+          entries.forEach(({ h, entry }) => {
+            const pill = document.createElement('span');
+            pill.className = 'mini-pill';
+            pill.style.background = getPainColor(entry.level);
+            pill.textContent = `${formatHourCompact(h)}: ${entry.level}`;
+            pills.appendChild(pill);
+          });
+
+          card.appendChild(top);
+          card.appendChild(pills);
+          listEl.appendChild(card);
+        });
+      }
+
+      /* ========================================================================
+         CSV EXPORT & JSON BACKUP / RESTORE
+         ======================================================================== */
+      function downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportCSV() {
+        const rows = [['Date', 'Hour', 'Pain Level (0-10)', 'Severity', 'Tags', 'Note', 'Updated At']];
+        const dates = Object.keys(painData).sort();
+        dates.forEach((ds) => {
+          const dayObj = painData[ds] || {};
+          HOURS.forEach((h) => {
+            const entry = dayObj[String(h)];
+            if (entry && isValidLevel(entry.level)) {
+              const esc = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
+              rows.push([
+                ds,
+                formatHour(h),
+                entry.level,
+                getPainWord(entry.level),
+                esc((entry.tags || []).join('; ')),
+                esc(entry.note || ''),
+                entry.updatedAt || ''
+              ]);
+            }
+          });
+        });
+
+        if (rows.length === 1) {
+          showToast('No records to export yet');
+          return;
+        }
+        const csv = rows.map((r) => r.join(',')).join('\n');
+        downloadFile(csv, `feet-pain-log-${getTodayStr()}.csv`, 'text/csv;charset=utf-8');
+        showToast('CSV exported ✓');
+      }
+
+      function backupJSON() {
+        const payload = {
+          app: 'Feet Pain Tracker',
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          data: painData
+        };
+        downloadFile(JSON.stringify(payload, null, 2), `feet-pain-backup-${getTodayStr()}.json`, 'application/json');
+        showToast('JSON backup saved ✓');
+      }
+
+      function restoreJSON(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const incoming = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+            if (!incoming || typeof incoming !== 'object') throw new Error('Invalid');
+
+            // Merge incoming records with existing data
+            Object.keys(incoming).forEach((ds) => {
+              if (!painData[ds]) painData[ds] = {};
+              const dayObj = incoming[ds];
+              if (dayObj && typeof dayObj === 'object') {
+                Object.keys(dayObj).forEach((hKey) => {
+                  const entry = dayObj[hKey];
+                  if (entry && isValidLevel(entry.level)) {
+                    painData[ds][hKey] = entry;
+                  }
+                });
+              }
+            });
+
+            savePainData();
+            loadDraftForSelectedSlot();
+            renderLogTab();
+            renderGraphTab();
+            renderHistoryTab();
+            showToast('Backup restored ✓');
+          } catch (err) {
+            showToast('Invalid JSON backup file');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      /* ========================================================================
+         HOURLY REMINDERS, AUDIO CHIME, VIBRATION & FORCE-ENTRY MODAL
+         ======================================================================== */
+      function playChime() {
+        if (!settings.soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          [523.25, 659.25].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.16);
+            gain.gain.setValueAtTime(0.001, now + i * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.16 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.28);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.16);
+            osc.stop(now + i * 0.16 + 0.3);
+          });
+        } catch (err) {}
+      }
+
+      function vibrateDevice() {
+        if (!settings.soundEnabled) return;
+        try {
+          if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+        } catch (err) {}
+      }
+
+      function fireBrowserNotification(hour) {
+        try {
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('Feet Pain Check-In', {
+              body: `It's ${formatHour(hour)}. Tap to rate your feet pain (0–10).`,
+              tag: `feet-pain-${getTodayStr()}-${hour}`
+            });
+          }
+        } catch (err) {}
+      }
+
+      function openForceModal(dateStr, hour, isTest) {
+        modalTargetDate = dateStr;
+        modalTargetHour = hour;
+
+        document.getElementById('modal-title').textContent = isTest
+          ? `Test Check-In: ${formatHour(hour)}`
+          : `Hourly Check-In: ${formatHour(hour)}`;
+        document.getElementById('modal-sub').textContent = 'Rate your feet pain now — tap a number to save instantly.';
+
+        const grid = document.getElementById('modal-pain-grid');
+        grid.innerHTML = '';
+        for (let lvl = 0; lvl <= 10; lvl++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `pain-btn ${getPainClass(lvl)}${lvl === 0 ? ' btn-zero' : ''}`;
+          btn.textContent = lvl === 0 ? '0 — No Pain' : String(lvl);
+          btn.addEventListener('click', () => {
+            upsertEntry(modalTargetDate, modalTargetHour, lvl, [], '');
+            closeForceModal();
+            if (selectedDate === modalTargetDate) {
+              selectedHour = modalTargetHour;
+              loadDraftForSelectedSlot();
+            }
+            renderLogTab();
+            renderGraphTab();
+            renderHistoryTab();
+            showToast(`Saved ${formatHour(modalTargetHour)} — Pain ${lvl}/10 ✓`);
+          });
+          grid.appendChild(btn);
+        }
+
+        document.getElementById('force-modal').classList.add('open');
+        playChime();
+        vibrateDevice();
+        if (!isTest) fireBrowserNotification(hour);
+      }
+
+      function closeForceModal() {
+        document.getElementById('force-modal').classList.remove('open');
+      }
+
+      function checkHourlyReminder() {
+        if (!settings.remindersEnabled) return;
+        if (Date.now() < snoozeUntil) return;
+        if (document.getElementById('force-modal').classList.contains('open')) return;
+
+        const now = new Date();
+        const h = now.getHours();
+        if (h < START_HOUR || h > END_HOUR) return;
+
+        const today = getTodayStr();
+        const entry = painData[today] && painData[today][String(h)];
+        if (!entry || !isValidLevel(entry.level)) {
+          openForceModal(today, h, false);
+        }
+      }
+
+      function updateNotificationUI() {
+        const statusEl = document.getElementById('notif-status-text');
+        const btn = document.getElementById('btn-enable-notif');
+        if (!('Notification' in window)) {
+          statusEl.textContent = 'Not supported in this browser';
+          btn.style.display = 'none';
+          return;
+        }
+        if (Notification.permission === 'granted') {
+          statusEl.textContent = 'Enabled ✓';
+          btn.textContent = 'Enabled';
+          btn.disabled = true;
+        } else if (Notification.permission === 'denied') {
+          statusEl.textContent = 'Blocked in browser/app settings';
+          btn.textContent = 'Blocked';
+          btn.disabled = true;
+        } else {
+          statusEl.textContent = 'Tap Enable to allow alerts';
+          btn.textContent = 'Enable';
+          btn.disabled = false;
+        }
+      }
+
+      /* ========================================================================
+         EVENT BINDINGS & INITIALIZATION
+         ======================================================================== */
+      function init() {
+        // Bottom Nav Tabs
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-tab');
+            document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(`tab-${tab}`).classList.add('active');
+
+            if (tab === 'graphs') renderGraphTab();
+            if (tab === 'history') renderHistoryTab();
+            if (tab === 'alerts') updateNotificationUI();
+          });
+        });
+
+        // Date navigation
+        document.getElementById('btn-prev-day').addEventListener('click', () => {
+          selectedDate = shiftDateStr(selectedDate, -1);
+          loadDraftForSelectedSlot();
+          renderLogTab();
+        });
+
+        document.getElementById('btn-next-day').addEventListener('click', () => {
+          selectedDate = shiftDateStr(selectedDate, 1);
+          loadDraftForSelectedSlot();
+          renderLogTab();
+        });
+
+        document.getElementById('log-date-picker').addEventListener('change', (e) => {
+          if (e.target.value) {
+            selectedDate = e.target.value;
+            loadDraftForSelectedSlot();
+            renderLogTab();
+          }
+        });
+
+        document.getElementById('btn-jump-today').addEventListener('click', () => {
+          selectedDate = getTodayStr();
+          selectedHour = getDefaultHour();
+          loadDraftForSelectedSlot();
+          renderLogTab();
+        });
+
+        // Save / Clear entry
+        document.getElementById('btn-save-entry').addEventListener('click', () => {
+          if (draftLevel === null || draftLevel === undefined) {
+            showToast('Please tap a pain level (0–10) first');
+            return;
+          }
+          draftNote = document.getElementById('quick-note-input').value;
+          upsertEntry(selectedDate, selectedHour, draftLevel, draftTags, draftNote);
+          renderLogTab();
+          showToast(`Saved ${formatHour(selectedHour)} — Pain ${draftLevel}/10 ✓`);
+        });
+
+        document.getElementById('btn-delete-entry').addEventListener('click', () => {
+          deleteEntry(selectedDate, selectedHour);
+          loadDraftForSelectedSlot();
+          renderLogTab();
+          showToast(`Cleared ${formatHour(selectedHour)}`);
+        });
+
+        // Graphs controls
+        document.getElementById('graph-date-picker').addEventListener('change', (e) => {
+          if (e.target.value) {
+            graphDate = e.target.value;
+            renderGraphTab();
+          }
+        });
+
+        document.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            trendDays = Number(btn.getAttribute('data-days'));
+            document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderTrendSvgChart();
+          });
+        });
+
+        // History Export / Backup / Restore
+        document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+        document.getElementById('btn-backup-json').addEventListener('click', backupJSON);
+        document.getElementById('btn-restore-json').addEventListener('click', () => {
+          document.getElementById('restore-file-input').click();
+        });
+        document.getElementById('restore-file-input').addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            restoreJSON(e.target.files[0]);
+            e.target.value = '';
+          }
+        });
+
+        // Alerts settings
+        const toggleRem = document.getElementById('toggle-reminders');
+        const toggleSnd = document.getElementById('toggle-sound');
+        toggleRem.checked = settings.remindersEnabled;
+        toggleSnd.checked = settings.soundEnabled;
+
+        toggleRem.addEventListener('change', () => {
+          settings.remindersEnabled = toggleRem.checked;
+          saveSettings();
+          showToast(settings.remindersEnabled ? 'Hourly reminders ON' : 'Hourly reminders OFF');
+        });
+
+        toggleSnd.addEventListener('change', () => {
+          settings.soundEnabled = toggleSnd.checked;
+          saveSettings();
+        });
+
+        document.getElementById('btn-enable-notif').addEventListener('click', () => {
+          if ('Notification' in window) {
+            Notification.requestPermission().then(() => updateNotificationUI());
+          }
+        });
+
+        document.getElementById('btn-test-alert').addEventListener('click', () => {
+          openForceModal(getTodayStr(), getDefaultHour(), true);
+        });
+
+        document.getElementById('btn-snooze-modal').addEventListener('click', () => {
+          snoozeUntil = Date.now() + 10 * 60 * 1000;
+          closeForceModal();
+          showToast('Snoozed for 10 minutes');
+        });
+
+        // Initial render
+        loadDraftForSelectedSlot();
+        renderLogTab();
+        updateNotificationUI();
+
+        // Check hourly reminder shortly after load, then every 30 seconds
+        setTimeout(checkHourlyReminder, 2500);
+        setInterval(checkHourlyReminder, 30000);
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
